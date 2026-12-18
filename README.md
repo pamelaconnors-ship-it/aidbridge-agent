@@ -163,3 +163,12 @@ AidBridge runs locally with zero cloud dependencies using SQLite, and exposes to
 - **SQL injection & path traversal prevention**: 100% parameterized SQLite queries (`?` placeholders) and strict trailing-separator directory confinement (`resolve_confined_db_path`).
 - **Active PII redaction**: Emails, phone numbers, SSNs, cards, street addresses, DOBs, and sensitive notes are scrubbed before JSON logging, OpenTelemetry spans, history compaction, or background memory persistence.
 - **Fail-closed safety**: Life-threatening 911/988 symptoms short-circuit before LLM invocation; medical diagnoses/dosing are blocked at intake and post-generation self-eval; shelter reservations and vouchers `> $50` fail closed without explicit ADK `ToolConfirmation`.
+
+---
+
+## Walkthrough & Architecture Documentation
+
+- [Technical Architecture, Data Synthesis & Evaluation Report](docs/ARCHITECTURE_REPORT.md)
+- [Walkthrough Slide Deck (PDF)](docs/AidBridge_Walkthrough_Deck.pdf) · [Editable PowerPoint (PPTX)](docs/AidBridge_Walkthrough_Deck.pptx)
+- [Video Walkthrough Narration Script](docs/VIDEO_SCRIPT.md)
+
