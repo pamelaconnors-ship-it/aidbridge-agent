@@ -1,0 +1,82 @@
+name: AidBridge CI & AgentOps Evaluation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test-eval:
+    name: Lint, Security Hygiene, Unit Tests & Golden Eval Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install AidBridge and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run Ruff lint checks
+        run: ruff check aidbridge scripts tests
+
+      - name: Enforce zero bare print() calls in source code (AST check)
+        run: |
+          python -c "
+          import ast
+          from pathlib import Path
+          offenders = []
+          for root in (Path('aidbridge'), Path('scripts')):
+              for path in root.rglob('*.py'):
+                  tree = ast.parse(path.read_text(), filename=str(path))
+                  for node in ast.walk(tree):
+                      if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'print':
+                          offenders.append(f'{path}:{node.lineno}')
+          assert not offenders, f'Bare print calls found: {offenders}'
+          "
+
+      - name: Seed and verify strictly synthetic Riverbend County SQLite DB
+        run: |
+          python scripts/seed_synthetic_data.py --reset
+          python scripts/seed_synthetic_data.py --verify-only
+
+      - name: Run unit tests and 15-scenario golden evaluation suite
+        run: pytest tests/unit tests/eval -v
+
+      - name: Validate ADK eval dataset schema compatibility
+        run: |
+          python -c "
+          import json
+          from pathlib import Path
+          from google.adk.evaluation.eval_set import EvalSet
+          from google.adk.evaluation.eval_config import EvalConfig
+          EvalSet.model_validate(json.loads(Path('tests/eval/adk_evalset.test.json').read_text()))
+          EvalConfig.model_validate(json.loads(Path('tests/eval/eval_config.json').read_text()))
+          "
+
+  terraform-validate:
+    name: Terraform Format Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Check Terraform formatting
+        working-directory: terraform
+        run: terraform fmt -check -recursive

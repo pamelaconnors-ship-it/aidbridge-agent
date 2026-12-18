@@ -1,0 +1,9 @@
+# Strictly synthetic example values — copy to terraform.tfvars (gitignored) before applying.
+project_id         = "example-riverbend-project-id"
+region             = "us-central1"
+environment        = "staging"
+container_image    = "us-central1-docker.pkg.dev/example-riverbend-project-id/aidbridge/aidbridge-agent:v0.1.0"
+fast_model         = "gemini-3.5-flash-lite"
+reasoning_model    = "gemini-4-carbon"
+log_retention_days = 30
+enable_cloud_dlp   = true
